@@ -5,6 +5,9 @@
   "type": "module",
   "description": "SMTP-to-Outlook.com bridge via Microsoft Graph OAuth device code flow",
   "main": "src/index.js",
+  "engines": {
+    "node": ">=22.20.0"
+  },
   "scripts": {
     "start": "node src/index.js",
     "test": "node --test"
