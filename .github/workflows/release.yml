@@ -1,13 +1,21 @@
 name: Release
 
-# Triggered by pushing a semver tag (git tag v1.2.3 && git push --tags), or
-# manually for a rebuild without cutting a new version. Not also wired to
-# GitHub's "release published" event on purpose — that fires on the same
-# tag push and would run this workflow twice for one release.
+# Normally called by release-please.yml for the tag a merged release PR
+# created (a tag created with GITHUB_TOKEN does not trigger tag-push
+# workflows). Pushing a semver tag by hand (git tag v1.2.3 && git push --tags)
+# still triggers it, and it can be run manually for a rebuild without cutting
+# a new version. Not also wired to GitHub's "release published" event on
+# purpose — that would run this workflow a second time for one release.
 on:
   push:
     tags:
       - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag to build, e.g. v1.2.3"
+        required: true
+        type: string
   workflow_dispatch:
 
 permissions:
@@ -22,6 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -33,6 +43,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
 
       # amd64 runners are native; arm64 is cross-built under QEMU emulation.
       # Nothing in this image needs native compilation (smtp-server is pure
@@ -51,10 +63,13 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.IMAGE }}
+          # Under workflow_call github.ref is refs/heads/main, so the release
+          # tag comes from inputs.tag; on a tag push inputs.tag is empty and
+          # the semver tags come from the git ref.
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
+            type=semver,pattern={{version}},value=${{ inputs.tag }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.tag }}
+            type=semver,pattern={{major}},value=${{ inputs.tag }}
           flavor: |
             latest=auto
 

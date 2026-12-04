@@ -4,6 +4,13 @@
 # used solely as a test client). A build stage here would copy node_modules
 # from one layer to another and save nothing.
 FROM node:22-alpine
+
+# Node >= 22.20.0 bundles OpenSSL 3.5, which makes every TLS endpoint here
+# (the STARTTLS listener and the outbound HTTPS calls to Microsoft) offer the
+# hybrid post-quantum key exchange X25519MLKEM768 by default. The floating
+# 22-alpine tag already resolves past that; this guard fails the build if a
+# stale cached base image ever does not.
+RUN node -e "const [a,b]=process.versions.openssl.split('.').map(Number); if (a<3||(a===3&&b<5)) { console.error('OpenSSL '+process.versions.openssl+' < 3.5: no X25519MLKEM768'); process.exit(1) }"
 ENV NODE_ENV=production
 WORKDIR /app
 

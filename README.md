@@ -83,6 +83,8 @@ STARTTLS is **off by default**, deliberately. Without a real certificate, `smtp-
 
 If you want STARTTLS: mount real certificate files, set `BRIDGE_TLS_KEY` / `BRIDGE_TLS_CERT` in `.env` to their paths, and enable **Require TLS** in the GUI's settings. The bridge refuses to start with `requireTls` on but no certs configured, rather than silently falling back to the self-signed cert — that fallback is exactly the failure mode this design avoids.
 
+Key exchange: the bridge requires Node.js >= 22.20.0 (the Docker image's build fails otherwise), which bundles OpenSSL 3.5. With it, the STARTTLS listener and the outbound HTTPS calls to Microsoft offer the hybrid post-quantum group `X25519MLKEM768` by default, with classical `X25519` as fallback for clients that don't support it.
+
 ### Sending from an alias
 
 Outlook.com lets you register multiple addresses to send from (aliases). The bridge can relay through them too, but the setup has an order that matters:
